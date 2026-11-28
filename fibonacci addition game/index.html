@@ -43,17 +43,25 @@
         <label for="difficulty">Difficulty</label>
         <select id="difficulty">
           <option value="easy">Easy</option>
+          <option value="easier">Easier</option>
+          <option value="snail">Snail</option>
+          <option value="custom">Custom</option>
           <option value="medium">Medium</option>
           <option value="hard">Hard</option>
           <option value="supreme">Supreme</option>
         </select>
+        <label for="customMilkshake" id="customMilkshakeLabel" hidden>Starting milkshake</label>
+        <input id="customMilkshake" type="number" min="10" max="1000" step="1" value="60" hidden />
         <label for="startingCount">Starting numbers</label>
-        <input id="startingCount" type="number" min="2" step="1" value="2" inputmode="numeric" />
+        <input id="startingCount" class="starting-list" type="text" value="1, 1" placeholder="1, 1" />
         <div class="buttons">
           <button id="startStop" type="button">Start</button>
           <button id="reset" type="button">Reset</button>
+          <button id="resetCurrent" type="button">Reset with current numbers</button>
         </div>
         <label class="phone-toggle"><input id="phoneMode" type="checkbox" /> Phone mode</label>
+        <label for="boardZoom">Zoom <output id="boardZoomValue" for="boardZoom">100%</output></label>
+        <input id="boardZoom" type="range" min="40" max="100" step="5" value="100" />
       </div>
 
       <p class="instruction" id="instruction">Choose how many numbers, then press Start</p>
@@ -63,9 +71,21 @@
       </section>
 
       <form id="phoneAnswerForm" class="phone-answer" hidden>
-        <label for="phoneAnswer">Column answer</label>
-        <input id="phoneAnswer" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" />
-        <button type="submit">Submit</button>
+        <fieldset id="phoneNumpad" class="phone-numpad">
+          <legend>Column answer</legend>
+          <button type="button" data-key="1">1</button>
+          <button type="button" data-key="2">2</button>
+          <button type="button" data-key="3">3</button>
+          <button type="button" data-key="4">4</button>
+          <button type="button" data-key="5">5</button>
+          <button type="button" data-key="6">6</button>
+          <button type="button" data-key="7">7</button>
+          <button type="button" data-key="8">8</button>
+          <button type="button" data-key="9">9</button>
+          <button type="button" data-key="backspace" aria-label="Backspace">⌫</button>
+          <button type="button" data-key="0">0</button>
+          <button type="submit">Submit</button>
+        </fieldset>
         <button id="highlightColumn" type="button">Highlight column (−2s)</button>
       </form>
       <p class="hint" id="keyboardHint">Type the answer, then press Enter</p>

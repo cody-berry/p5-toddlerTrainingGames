@@ -233,6 +233,9 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+.buttons:has(#resetCurrent) { grid-template-columns: repeat(3, auto); }
+.buttons #resetCurrent { height: auto; min-height: 38px; padding: 5px 8px; }
+.controls .starting-list { width: 100%; }
 .controls button { padding: 0 20px; cursor: pointer; }
 .controls button:hover { border-color: #aaa; background: #1b1b1b; }
 .controls button:focus-visible,
@@ -337,7 +340,6 @@ h1 {
   font: 600 16px system-ui, sans-serif;
 }
 
-.phone-answer input,
 .phone-answer button {
   min-height: 44px;
   padding: 6px 12px;
@@ -348,7 +350,24 @@ h1 {
   font: inherit;
 }
 
-.phone-answer input { width: 6ch; }
+.phone-numpad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 240px);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.phone-numpad legend { padding: 0 0 6px; }
+.phone-numpad button {
+  min-height: 52px;
+  padding-inline: 4px;
+  font-size: 22px;
+  touch-action: manipulation;
+}
+.phone-numpad button[type="submit"] { font-size: 15px; }
 .phone-answer :disabled { opacity: .55; }
 
 .column-highlight {

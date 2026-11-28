@@ -12,11 +12,17 @@ const shakeGlass = document.querySelector('.shake-glass');
 const bubbles = [...document.querySelectorAll('.bubble')];
 const difficultySelect = document.querySelector('#difficulty');
 const phoneMode = document.querySelector('#phoneMode');
+const boardZoom = document.querySelector('#boardZoom');
+const boardZoomValue = document.querySelector('#boardZoomValue');
 const phoneAnswerForm = document.querySelector('#phoneAnswerForm');
-const phoneAnswer = document.querySelector('#phoneAnswer');
+const phoneNumpad = document.querySelector('#phoneNumpad');
 const keyboardHint = document.querySelector('#keyboardHint');
 const highlightColumn = document.querySelector('#highlightColumn');
 let columnHighlighted = false;
+let columnPreview = null;
+const customMilkshake = document.querySelector('#customMilkshake');
+const customMilkshakeLabel = document.querySelector('#customMilkshakeLabel');
+let lastFailedNumbers = null;
 
 const DIFFICULTIES = {
   easy: { label: 'Easy', startingTime: 60, maximumTime: 80, failPenalty: 0, scoreMultiplier: 1.5 },
@@ -43,16 +49,37 @@ const FULL_SHAKE_HEIGHT = 92;
 const LOW_FILL_THRESHOLD = 0.05;
 
 function difficultySettings() {
+  const startingTime = {
+    easier: 80,
+    snail: 120,
+    custom: customStartingTime()
+  }[difficulty];
+  if (startingTime !== undefined) {
+    return { startingTime, maximumTime: startingTime + 20, scoreMultiplier: startingTime / 40, failPenalty: 0 };
+  }
   return DIFFICULTIES[difficulty] ?? DIFFICULTIES.easy;
 }
 
-function startingNumbers(count) {
-  return Array.from({ length: count }, () => 1n);
+function customStartingTime() {
+  const value = customMilkshake.valueAsNumber;
+  return Number.isFinite(value) ? Math.min(1000, Math.max(10, Math.round(value))) : 60;
 }
 
-function chosenCount() {
-  const value = Number(startingCount.value);
-  return Number.isSafeInteger(value) && value >= 2 ? value : null;
+function previewColumn() {
+  window.clearTimeout(columnPreview);
+  columnPreview = null;
+  const { startingTime } = difficultySettings();
+  if (startingTime <= 70 || startingTime > 100) return;
+  columnPreview = window.setTimeout(() => {
+    columnPreview = null;
+    render();
+  }, 850);
+}
+
+function chosenNumbers() {
+  const entries = startingCount.value.trim().split(/\s*,\s*|\s+/);
+  if (entries.length < 2 || entries.some(entry => !/^\d+$/.test(entry))) return null;
+  return entries.map(entry => BigInt(entry));
 }
 
 function paddedProblem() {
@@ -75,9 +102,11 @@ function render(justAdded = -1) {
   grid.style.gridTemplateRows = `40px repeat(${numbers.length}, var(--cell)) 8px var(--cell)`;
   let html = '';
 
+  const alwaysHighlight = difficultySettings().startingTime > 100;
+  const freeHighlight = running && (alwaysHighlight || columnPreview !== null);
   for (let i = 0; i < problem.width; i++) {
     const gridColumn = i + 2;
-    if (phoneMode.checked && columnHighlighted && i === column) {
+    if (i === column && !transitioning && (freeHighlight || (phoneMode.checked && columnHighlighted))) {
       html += `<div class="column-highlight" aria-hidden="true" style="grid-row:2 / ${resultRow + 1};grid-column:${gridColumn}"></div>`;
     }
     const shownCarry = i === column && carry ? carry : '';
@@ -100,10 +129,9 @@ function render(justAdded = -1) {
   html += cell('+', 'operator', numbers.length + 1, 1);
   html += `<div class="line" style="grid-row:${lineRow};grid-column:1 / -1"></div>`;
   grid.innerHTML = html;
-  phoneAnswer.disabled = !running;
-  phoneAnswerForm.querySelector('button').disabled = !running || transitioning;
-  highlightColumn.disabled = !running || transitioning || columnHighlighted;
-  if (phoneAnswer.value !== typed) phoneAnswer.value = typed;
+  phoneNumpad.disabled = !running || transitioning;
+  highlightColumn.disabled = !running || transitioning || columnHighlighted || alwaysHighlight;
+  customMilkshake.disabled = difficultySelect.disabled;
 }
 
 function setFeedback(message, isError = false) {
@@ -174,6 +202,7 @@ function stopCountdown() {
 }
 
 function timeUp() {
+  lastFailedNumbers = [...numbers];
   columnHighlighted = false;
   stopCountdown();
   window.clearTimeout(advanceTimer);
@@ -214,12 +243,13 @@ function changeTime(amount, bump = false) {
 }
 
 function resetGame() {
+  window.clearTimeout(columnPreview);
+  columnPreview = null;
   columnHighlighted = false;
   window.clearTimeout(advanceTimer);
   stopCountdown();
-  const count = chosenCount() ?? 2;
-  startingCount.value = String(count);
-  numbers = startingNumbers(count);
+  numbers = chosenNumbers() ?? [1n, 1n];
+  startingCount.value = numbers.join(', ');
   column = paddedProblem().width - 1;
   carry = 0;
   typed = '';
@@ -242,13 +272,14 @@ function resetGame() {
 function startOrToggle() {
   if (!running) {
     if (startStop.textContent === 'Start') {
-      const count = chosenCount();
-      if (count === null) {
-        setFeedback('Enter a whole number of 2 or more.', true);
+      const startingNumbers = chosenNumbers();
+      if (startingNumbers === null) {
+        setFeedback('Enter at least two nonnegative whole numbers, separated by commas or spaces.', true);
         startingCount.focus();
         return;
       }
-      numbers = startingNumbers(count);
+      numbers = startingNumbers;
+      lastFailedNumbers = null;
       column = paddedProblem().width - 1;
       carry = 0;
       typed = '';
@@ -265,6 +296,7 @@ function startOrToggle() {
     instruction.textContent = 'Add the numbers in the current column';
     setFeedback('');
     startCountdown();
+    if (!transitioning) previewColumn();
   } else {
     running = false;
     stopCountdown();
@@ -304,6 +336,7 @@ function submit() {
 
   if (column > 0) {
     column--;
+    previewColumn();
     render(previousColumn);
     return;
   }
@@ -322,6 +355,7 @@ function submit() {
     transitioning = false;
     addition.classList.remove('celebrate', 'advance');
     setFeedback('');
+    if (running) previewColumn();
     render();
   }, 430);
 }
@@ -331,39 +365,44 @@ function updatePhoneMode() {
   keyboardHint.hidden = phoneMode.checked;
   renderTimer();
   render();
-  if (phoneMode.checked && running) phoneAnswer.focus();
 }
 
 phoneMode.addEventListener('change', updatePhoneMode);
+boardZoom.addEventListener('keydown', event => event.stopPropagation());
+function updateBoardZoom() {
+  addition.style.zoom = boardZoom.valueAsNumber / 100;
+  boardZoomValue.value = `${boardZoom.value}%`;
+}
+boardZoom.addEventListener('input', updateBoardZoom);
+updateBoardZoom();
 highlightColumn.addEventListener('click', () => {
-  if (!phoneMode.checked || !running || transitioning || columnHighlighted) return;
+  if (!phoneMode.checked || !running || transitioning || columnHighlighted || difficultySettings().startingTime > 100) return;
   columnHighlighted = true;
   changeTime(-2);
   if (running) {
     render();
-    phoneAnswer.focus();
   }
 });
-phoneAnswer.addEventListener('input', () => {
-  if (!running || transitioning) {
-    phoneAnswer.value = typed;
-    return;
-  }
-  typed = phoneAnswer.value.replace(/[^0-9]/g, '');
+phoneNumpad.addEventListener('click', event => {
+  const key = event.target.closest('[data-key]')?.dataset.key;
+  if (!key || !running || transitioning) return;
+  typed = key === 'backspace' ? typed.slice(0, -1) : typed + key;
   setFeedback('');
   render();
 });
 phoneAnswerForm.addEventListener('submit', event => {
   event.preventDefault();
   submit();
-  if (running) phoneAnswer.focus();
 });
 
 startStop.addEventListener('click', () => {
   startOrToggle();
-  if (phoneMode.checked && running) phoneAnswer.focus();
 });
 resetButton.addEventListener('click', resetGame);
+document.querySelector('#resetCurrent').addEventListener('click', () => {
+  startingCount.value = (lastFailedNumbers ?? numbers).join(', ');
+  resetGame();
+});
 difficultySelect.addEventListener('change', () => {
   const nextDifficulty = difficultySelect.value;
   shakeFill.classList.add('instant-fill');
@@ -371,11 +410,17 @@ difficultySelect.addEventListener('change', () => {
   renderTimer();
   void shakeFill.offsetHeight;
   difficulty = nextDifficulty;
+  customMilkshake.hidden = customMilkshakeLabel.hidden = difficulty !== 'custom';
   shakeFill.classList.remove('instant-fill');
   beginMilkshakeArrival();
   resetGame();
 });
 startingCount.addEventListener('keydown', event => event.stopPropagation());
+customMilkshake.addEventListener('keydown', event => event.stopPropagation());
+customMilkshake.addEventListener('change', () => {
+  customMilkshake.value = String(customStartingTime());
+  if (difficulty === 'custom' && !customMilkshake.disabled) resetGame();
+});
 
 window.addEventListener('keydown', event => {
   if (phoneMode.checked || event.target === phoneMode) return;
