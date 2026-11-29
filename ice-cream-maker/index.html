@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ice Cream Maker</title>
+<link rel="stylesheet" href="style.css">
+<main aria-label="Ice Cream Maker">
+  <canvas id="kitchen" width="600" height="400" aria-hidden="true"></canvas>
+  <div class="ingredients" role="group" aria-label="Choose up to three ingredients">
+    <button type="button" data-ingredient="chocolate" aria-pressed="false"><img src="chocolate.png" alt=""><span>Chocolate</span></button>
+    <button type="button" data-ingredient="strawberry" aria-pressed="false"><img src="strawberry.png" alt=""><span>Strawberry</span></button>
+    <button type="button" data-ingredient="eggplant" aria-pressed="false"><img src="eggplant.png" alt=""><span>Eggplant</span></button>
+  </div>
+  <p class="sr-only" id="selection" role="status">No ingredients selected.</p>
+  <button id="confirm" class="confirm" type="button" disabled>Confirm</button>
+  <section id="prep" class="prep" aria-label="Ice cream prep" hidden>
+    <div class="supplies">
+      <div class="egg-tray" role="group" aria-label="Two eggs">
+        <button type="button" class="prep-item egg" data-prep-item="egg" aria-label="Add one egg">🥚</button>
+        <button type="button" class="prep-item egg" data-prep-item="egg" aria-label="Add one egg">🥚</button>
+      </div>
+      <button type="button" class="prep-item" data-prep-item="cream"><span class="cream-cup" aria-hidden="true"></span><small>Cream</small></button>
+    </div>
+    <div id="flavors" class="flavors" aria-label="Selected ingredients"></div>
+    <button type="button" class="prep-item spoon" data-prep-item="spoon"><span class="spoon-shape" aria-hidden="true"></span><small>Spoon</small></button>
+    <div class="bowl-overlay" id="bowlContents"></div>
+    <p class="sr-only" id="prepStep" role="status">Add 2 eggs.</p>
+    <button id="cancelPrep" class="cancel-prep" type="button">Cancel</button>
+    <div class="freezer"><img src="freezer.png" alt="">Freezer</div>
+    <button id="openManual" class="manual-button" type="button"><img src="manual.png" alt="">Manual</button>
+    <dialog id="manual" aria-labelledby="manualTitle">
+      <h2 id="manualTitle">Ice cream manual</h2>
+      <ol>
+        <li>Put 2 eggs into the mixing bowl.</li>
+        <li>Put a cream into the mixing bowl.</li>
+        <li>Stir 10 times with the spoon.</li>
+        <li>Add your ingredients of choice.</li>
+        <li>Stir <span id="specialtyStirs"></span> times with the spoon.</li>
+        <li>Put into the freezer.</li>
+        <li>Enjoy!</li>
+      </ol>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </dialog>
+  </section>
+</main>
+<script src="game.js" defer></script>
+</html>
