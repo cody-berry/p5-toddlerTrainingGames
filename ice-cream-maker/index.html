@@ -7,9 +7,14 @@
 <main aria-label="Ice Cream Maker">
   <canvas id="kitchen" width="600" height="400" aria-hidden="true"></canvas>
   <div class="ingredients" role="group" aria-label="Choose up to three ingredients">
-    <button type="button" data-ingredient="chocolate" aria-pressed="false"><img src="chocolate.png" alt=""><span>Chocolate</span></button>
-    <button type="button" data-ingredient="strawberry" aria-pressed="false"><img src="strawberry.png" alt=""><span>Strawberry</span></button>
-    <button type="button" data-ingredient="eggplant" aria-pressed="false"><img src="eggplant.png" alt=""><span>Eggplant</span></button>
+    <input id="ingredientSearch" type="search" aria-label="Search ingredients" placeholder="Search ingredients">
+    <ul id="ingredientResults">
+      <li><button type="button" data-ingredient="chocolate" aria-label="Add Chocolate"><img src="chocolate.png" alt=""><span>Chocolate</span><span>Add</span></button></li>
+      <li><button type="button" data-ingredient="strawberry" aria-label="Add Strawberry"><img src="strawberry.png" alt=""><span>Strawberry</span><span>Add</span></button></li>
+      <li><button type="button" data-ingredient="eggplant" aria-label="Add Eggplant"><img src="eggplant.png" alt=""><span>Eggplant</span><span>Add</span></button></li>
+    </ul>
+    <p id="noIngredients" hidden>No matching ingredients.</p>
+    <div id="selectedIngredients" aria-label="Selected ingredients"></div>
   </div>
   <p class="sr-only" id="selection" role="status">No ingredients selected.</p>
   <button id="confirm" class="confirm" type="button" disabled>Confirm</button>
@@ -19,24 +24,26 @@
         <button type="button" class="prep-item egg" data-prep-item="egg" aria-label="Add one egg">🥚</button>
         <button type="button" class="prep-item egg" data-prep-item="egg" aria-label="Add one egg">🥚</button>
       </div>
-      <button type="button" class="prep-item" data-prep-item="cream"><span class="cream-cup" aria-hidden="true"></span><small>Cream</small></button>
+      <button type="button" class="prep-item" data-prep-item="cream" aria-label="Cream"><span class="cream-cup" aria-hidden="true"></span></button>
     </div>
     <div id="flavors" class="flavors" aria-label="Selected ingredients"></div>
-    <button type="button" class="prep-item spoon" data-prep-item="spoon"><span class="spoon-shape" aria-hidden="true"></span><small>Spoon</small></button>
+    <button type="button" class="prep-item spoon" data-prep-item="spoon" aria-label="Spoon"><span class="spoon-shape" aria-hidden="true"></span></button>
     <div class="bowl-overlay" id="bowlContents"></div>
-    <p class="sr-only" id="prepStep" role="status">Add 2 eggs.</p>
+    <div class="stir-counter" id="stirCounter" hidden></div>
+    <p class="prep-step" id="prepStep" role="status">Step 1</p>
     <button id="cancelPrep" class="cancel-prep" type="button">Cancel</button>
-    <div class="freezer"><img src="freezer.png" alt="">Freezer</div>
-    <button id="openManual" class="manual-button" type="button"><img src="manual.png" alt="">Manual</button>
+    <button type="button" class="prep-item bowl-handle" data-prep-item="bowl" aria-label="Mixing bowl. Activate to move it to the freezer."></button>
+    <div class="freezer" id="freezer"><img src="freezer.png" alt="Freezer"><output id="freezeClock" hidden></output></div>
+    <button id="openManual" class="manual-button" type="button" aria-label="Open recipe manual"><img src="manual.png" alt=""></button>
     <dialog id="manual" aria-labelledby="manualTitle">
       <h2 id="manualTitle">Ice cream manual</h2>
       <ol>
         <li>Put 2 eggs into the mixing bowl.</li>
         <li>Put a cream into the mixing bowl.</li>
-        <li>Stir 10 times with the spoon.</li>
+        <li>Stir 10 times by sweeping the spoon from one side of the jar to the other.</li>
         <li>Add your ingredients of choice.</li>
         <li>Stir <span id="specialtyStirs"></span> times with the spoon.</li>
-        <li>Put into the freezer.</li>
+        <li>Put the mixing bowl into the freezer. Then put the mixing bowl into the freeze again between 5 seconds and 0 seconds on the countdown.</li>
         <li>Enjoy!</li>
       </ol>
       <form method="dialog"><button type="submit">Close</button></form>
