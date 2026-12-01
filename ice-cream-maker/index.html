@@ -40,15 +40,20 @@
     <div class="stir-counter" id="stirCounter" hidden></div>
     <p class="prep-step" id="prepStep" role="status">Step 1</p>
     <button id="cancelPrep" class="cancel-prep" type="button">Cancel</button>
-    <button type="button" class="prep-item bowl-handle" data-prep-item="bowl" aria-label="Mixing bowl. Activate to move it to the freezer."></button>
+    <button type="button" class="prep-item bowl-handle" data-prep-item="bowl" aria-label="Mixing bowl. Activate to freeze or serve."></button>
     <div class="freezer" id="freezer">
       <button type="button" id="freezerDoor" class="prep-item freezer-door" data-prep-item="freezer" aria-label="Open freezer door" aria-pressed="false">
-        <img src="freezer.png" alt=""><img src="freezer-open.png" alt="" hidden>
+        <img class="freezer-cabinet" src="freezer-cabinet-v2.png" alt="">
+        <span class="freezer-compartment" aria-hidden="true"></span>
+        <span class="freezer-hinged-door" aria-hidden="true">
+          <img src="freezer-door-inside-v2.png" alt="">
+          <img class="freezer-door-front" src="freezer-door-outside-v2.png" alt="">
+        </span>
       </button>
       <output id="freezeClock" hidden></output>
     </div>
     <canvas id="freezerPour" width="600" height="400" aria-hidden="true"></canvas>
-    <button type="button" class="prep-item cone" id="cone" data-prep-item="cone" aria-label="Ice cream cone"><img src="cone.png" alt=""><span class="cone-scoop" aria-hidden="true"></span></button>
+    <div class="prep-item cone" id="cone" role="img" aria-label="Ice cream cone"><img src="cone.png" alt=""><span class="cone-scoop" aria-hidden="true"></span></div>
     <button id="openManual" class="manual-button" type="button" aria-label="Open recipe manual"><img src="manual.png" alt=""></button>
     <dialog id="manual" aria-labelledby="manualTitle">
       <h2 id="manualTitle">Ice cream manual</h2>
@@ -59,7 +64,7 @@
         <li>Add your ingredients of choice.</li>
         <li>Stir <span id="specialtyStirs"></span> times with the spoon.</li>
         <li>Click the freezer to open it, then drag the mixing bowl to it. Close the door to start the countdown. At 5 seconds or less, open the door and drag the freezer to the bowl.</li>
-        <li>Drag the cone onto the mixing bowl to fill it. Enjoy!</li>
+        <li>Drag the mixing bowl onto the cone to fill it. Enjoy!</li>
       </ol>
       <form method="dialog"><button type="submit">Close</button></form>
     </dialog>

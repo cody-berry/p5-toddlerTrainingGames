@@ -45,13 +45,13 @@ let shake;
 const freezer = document.querySelector('#freezer');
 const freezerDoor = document.querySelector('#freezerDoor');
 const freezerPour = document.querySelector('#freezerPour').getContext('2d');
-const [closedFreezerImage, openFreezerImage] = freezerDoor.querySelectorAll('img');
 const freezeClock = document.querySelector('#freezeClock');
 let freezeStart = null;
 let freezeElapsed = 0;
 let freezeResumedAt = null;
 let doorOpen = false;
 let freezerDragged = false;
+let doorSwing;
 let freezeTimer;
 let retryTimer;
 let frozen = false;
@@ -67,20 +67,37 @@ function clearFreeze() {
   freezeResumedAt = null;
   freezeClock.hidden = true;
   freezeClock.classList.remove('ready');
+  freezerDoor.style.setProperty('--freezer-fill', '0');
 }
 
 function freezerElapsed() {
   return freezeElapsed + (freezeResumedAt === null ? 0 : performance.now() - freezeResumedAt);
 }
 
-function setFreezerDoor(open) {
+function setFreezerDoor(open, animate = false) {
+  doorSwing?.cancel();
+  doorSwing = null;
   if (freezeStart !== null && freezeResumedAt !== null) freezeElapsed = freezerElapsed();
   doorOpen = open;
   freezerDoor.setAttribute('aria-pressed', String(open));
   freezerDoor.setAttribute('aria-label', open ? 'Close freezer door' : 'Open freezer door');
-  closedFreezerImage.hidden = open;
-  openFreezerImage.hidden = !open;
-  freezerDoor.classList.toggle('is-open', open);
+  function showDoor(openArtwork) {
+    freezerDoor.classList.toggle('is-open', openArtwork);
+  }
+  if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    showDoor(open);
+    const angles = open ? [-180, 0] : [0, -180];
+    doorSwing = freezerDoor.querySelector('.freezer-hinged-door').animate(
+      angles.map(angle => ({ transform: `perspective(360px) rotateY(${angle}deg)` })),
+      { duration: 520, easing: 'ease-in-out' }
+    );
+    doorSwing.onfinish = () => {
+      doorSwing = null;
+      showDoor(open);
+    };
+  } else {
+    showDoor(open);
+  }
   freezeResumedAt = freezeStart !== null && !open ? performance.now() : null;
   if (freezeStart !== null) updateFreezeClock();
 }
@@ -104,7 +121,7 @@ function updateFreezeClock() {
 }
 
 function dropBowlOnFreezer() {
-  if (frozen || pouring || retryTimer !== undefined) return;
+  if (frozen || pouring || doorSwing || retryTimer !== undefined) return;
   if (recipeStep().item !== null || !doorOpen || freezeStart !== null) {
     shakePrep();
     return;
@@ -112,13 +129,14 @@ function dropBowlOnFreezer() {
   animateFreezerPour(false, () => {
     freezeStart = performance.now();
     freezeClock.hidden = false;
+    freezerDoor.style.setProperty('--freezer-fill', '1');
     updateFreezeClock();
     freezeTimer = window.setInterval(updateFreezeClock, 50);
   });
 }
 
 function dropFreezerOnBowl() {
-  if (frozen || pouring || retryTimer !== undefined) return;
+  if (frozen || pouring || doorSwing || retryTimer !== undefined) return;
   if (!doorOpen || freezeStart === null) {
     shakePrep();
     return;
@@ -136,6 +154,8 @@ function dropFreezerOnBowl() {
 }
 
 function animateFreezerPour(returning, complete) {
+  const color = jarColors().at(-1);
+  freezerDoor.style.setProperty('--freezer-color', color);
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     complete();
     renderPrep();
@@ -143,10 +163,10 @@ function animateFreezerPour(returning, complete) {
   }
 
   pouring = true;
+  freezerDoor.style.setProperty('--freezer-fill', returning ? '1' : '0');
   cancelAnimationFrame(jarFrame);
   jarFrame = 0;
   const start = performance.now();
-  const color = jarColors().at(-1);
   const tiltTime = 400;
   const settleTime = 450;
   const totalTime = 1750 + 1000 * flavorsAdded.length;
@@ -163,19 +183,22 @@ function animateFreezerPour(returning, complete) {
     const freezerY = (target.top + target.height / 2 - board.top) * canvas.height / board.height;
     const offsetX = returning ? 0 : (freezerX - jar.x - 105) * movement;
     const offsetY = returning ? 0 : -12 * movement;
-    const tilt = returning ? 0 : .62 * movement;
+    const tilt = returning ? 0 : (.38 + .86 * flow) * movement;
     renderPrep(offsetX, offsetY, now, returning ? flow : 1 - flow, tilt);
+    freezerDoor.style.setProperty('--freezer-fill', returning ? 1 - flow : flow);
     const freezerOffsetX = (jar.x + 60 - freezerX) * movement;
     const freezerOffsetY = (jar.top - 55 - freezerY) * movement;
+    const freezerTilt = -(.22 + .68 * flow) * movement;
+    freezerDoor.style.setProperty('--freezer-slosh', `${returning ? -freezerTilt * 28 : Math.sin(flow * Math.PI * 4) * 5}deg`);
     if (returning) {
-      freezerDoor.style.transform = `translate(${freezerOffsetX * board.width / canvas.width}px, ${freezerOffsetY * board.height / canvas.height}px) rotate(${-25 * movement}deg)`;
+      freezerDoor.style.transform = `translate(${freezerOffsetX * board.width / canvas.width}px, ${freezerOffsetY * board.height / canvas.height}px) rotate(${freezerTilt}rad)`;
     }
 
     if (flow > 0 && flow < 1) {
       const lipX = jar.x + offsetX + (returning ? 0 : jar.radius * Math.cos(tilt));
       const lipY = jar.top + offsetY + (returning ? 0 : jar.radius * Math.sin(tilt));
-      const doorX = freezerX + (returning ? freezerOffsetX : 0) - 22;
-      const doorY = freezerY + (returning ? freezerOffsetY + 12 : -4);
+      const doorX = freezerX + (returning ? freezerOffsetX - 22 * Math.cos(freezerTilt) : -22);
+      const doorY = freezerY + (returning ? freezerOffsetY - 22 * Math.sin(freezerTilt) : 0);
       const [fromX, fromY, toX, toY] = returning
         ? [doorX, doorY, lipX, lipY]
         : [lipX, lipY, doorX, doorY];
@@ -203,6 +226,7 @@ function animateFreezerPour(returning, complete) {
       pourFrame = 0;
       pouring = false;
       freezerDoor.style.transform = '';
+      freezerDoor.style.removeProperty('--freezer-slosh');
       complete();
       renderPrep();
     }
@@ -248,15 +272,12 @@ function usePrepItem(source, drop) {
   const item = source.dataset.prepItem;
   if (pouring) return;
   if (item === 'bowl') {
-    dropBowlOnFreezer();
+    if (recipeStep().item === 'cone') serveCone();
+    else dropBowlOnFreezer();
     return;
   }
   if (item !== recipeStep().item) {
     shakePrep();
-    return;
-  }
-  if (item === 'cone') {
-    serveCone();
     return;
   }
   if (item === 'egg') eggs++;
@@ -300,7 +321,6 @@ function serveCone() {
     pouring = false;
     pourFrame = 0;
     served = true;
-    cone.disabled = true;
     cone.classList.add('served');
     const toppings = flavorsAdded.map(ingredient => {
       const image = ingredientImages.get(ingredient).cloneNode();
@@ -448,7 +468,7 @@ prep.addEventListener('pointerdown', event => {
     return;
   }
   if (source.dataset.prepItem === 'bowl') {
-    if (frozen) return;
+    if (served) return;
     source.setPointerCapture(event.pointerId);
     drag = { source, id: event.pointerId, startX: event.clientX, startY: event.clientY };
     return;
@@ -518,22 +538,19 @@ function finishDrag(event) {
   }
   if (source.dataset.prepItem === 'bowl') {
     renderPrep();
-    const rect = freezer.getBoundingClientRect();
-    if (event.type === 'pointerup' && event.clientX >= rect.left && event.clientX <= rect.right
-      && event.clientY >= rect.top && event.clientY <= rect.bottom) dropBowlOnFreezer();
+    if (event.type !== 'pointerup') return;
+    const serving = recipeStep().item === 'cone';
+    const rect = (serving ? cone : freezer).getBoundingClientRect();
+    if (event.clientX >= rect.left && event.clientX <= rect.right
+      && event.clientY >= rect.top && event.clientY <= rect.bottom) {
+      if (serving) serveCone();
+      else dropBowlOnFreezer();
+    }
     return;
   }
   const { x, y } = bowlPoint(event);
   const item = source.dataset.prepItem;
-  const overJar = event.type === 'pointerup' && (item === 'cone'
-    ? Math.abs(x) <= 1 && y >= -1 && y * bowlArea.radiusY <= jar.bottom - jar.top + jar.rimDepth
-    : Math.hypot(x, y) <= 1);
-  if (overJar && item === 'cone' && item === recipeStep().item) {
-    source.classList.remove('dragging');
-    ghost.remove();
-    usePrepItem(source);
-    return;
-  }
+  const overJar = event.type === 'pointerup' && Math.hypot(x, y) <= 1;
   if (overJar && item !== 'spoon' && item === recipeStep().item) {
     source.classList.remove('dragging');
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -555,7 +572,7 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 prep.addEventListener('click', event => {
   const source = event.target.closest('[data-prep-item]');
   if (source === freezerDoor) {
-    if (!pouring && (!freezerDragged || event.detail === 0)) setFreezerDoor(!doorOpen);
+    if (!pouring && !doorSwing && (!freezerDragged || event.detail === 0)) setFreezerDoor(!doorOpen, true);
     freezerDragged = false;
     return;
   }
@@ -736,7 +753,7 @@ function renderPrep(offsetX = 0, offsetY = 0, now = performance.now(), fill = fr
   paint.translate(jar.x, jar.top);
   paint.rotate(tilt);
   paint.translate(-jar.x, -jar.top);
-  drawJar(now, fill);
+  drawJar(now, fill, tilt);
   paint.restore();
 }
 
@@ -768,7 +785,7 @@ function jarColors() {
   });
 }
 
-function drawJar(now, fill) {
+function drawJar(now, fill, tilt) {
   const { x, top, bottom, radius, rimDepth } = jar;
   function rim(y, front) {
     paint.beginPath();
@@ -787,6 +804,16 @@ function drawJar(now, fill) {
   const finalMix = specialtyMixProgress();
   let surfaceColor;
   let surfaceOpacity;
+  paint.save();
+  paint.beginPath();
+  paint.moveTo(x - radius, top);
+  paint.ellipse(x, top, radius, rimDepth, 0, Math.PI, fullTurn);
+  paint.lineTo(x + radius, bottom);
+  paint.ellipse(x, bottom, radius, rimDepth, 0, 0, Math.PI);
+  paint.closePath();
+  paint.clip();
+  const slosh = -Math.sin(tilt) * .26;
+  paint.transform(1, slosh, 0, 1, 0, -x * slosh);
   for (const [index, { ingredient, impact, impactX, surfaceAtImpact }] of jarLayers.entries()) {
     if (fill === 0) break;
     const { height, opacity = 1 } = layersByIngredient[ingredient];
@@ -816,6 +843,7 @@ function drawJar(now, fill) {
     ellipse(x, level, radius, rimDepth, '#ffffff25');
   }
   paint.globalAlpha = 1;
+  paint.restore();
 
   paint.strokeStyle = '#507c87';
   paint.beginPath();
@@ -855,12 +883,12 @@ document.querySelector('#cancelPrep').addEventListener('click', () => {
   pourFrame = 0;
   pouring = false;
   freezerDoor.style.transform = '';
+  freezerDoor.style.removeProperty('--freezer-slosh');
   freezerDragged = false;
   setFreezerDoor(false);
   window.clearTimeout(retryTimer);
   frozen = false;
   served = false;
-  cone.disabled = false;
   cone.classList.remove('served');
   cone.querySelector('.cone-scoop').replaceChildren();
   prep.querySelector('.bowl-handle').hidden = false;
