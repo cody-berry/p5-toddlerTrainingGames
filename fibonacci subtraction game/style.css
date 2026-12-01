@@ -12,4 +12,4 @@
 .addition { max-width: 100%; overflow-x: auto; }
 .game { grid-template-columns: minmax(0, 1fr); }
 .controls { max-width: 100%; }
-.digit { font-size: clamp(24px, 5vw, 52px); }
+.digit.two-digit { font-size: clamp(24px, 5vw, 52px); }
