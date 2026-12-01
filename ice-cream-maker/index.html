@@ -7,13 +7,21 @@
 <main aria-label="Ice Cream Maker">
   <canvas id="kitchen" width="600" height="400" aria-hidden="true"></canvas>
   <div class="ingredients" role="group" aria-label="Choose up to three ingredients">
+    <div class="ingredient-search">
     <input id="ingredientSearch" type="search" aria-label="Search ingredients" placeholder="Search ingredients">
-    <ul id="ingredientResults">
+    <ul id="ingredientResults" tabindex="-1">
       <li><button type="button" data-ingredient="chocolate" aria-label="Add Chocolate"><img src="chocolate.png" alt=""><span>Chocolate</span><span>Add</span></button></li>
       <li><button type="button" data-ingredient="strawberry" aria-label="Add Strawberry"><img src="strawberry.png" alt=""><span>Strawberry</span><span>Add</span></button></li>
       <li><button type="button" data-ingredient="eggplant" aria-label="Add Eggplant"><img src="eggplant.png" alt=""><span>Eggplant</span><span>Add</span></button></li>
+      <li><button type="button" data-ingredient="caramel" aria-label="Add Caramel"><img src="caramel.png" alt=""><span>Caramel</span><span>Add</span></button></li>
+      <li><button type="button" data-ingredient="sugar" aria-label="Add Sugar"><img src="sugar.png" alt=""><span>Sugar</span><span>Add</span></button></li>
+      <li><button type="button" data-ingredient="broccoli" aria-label="Add Broccoli"><img src="broccoli.png" alt=""><span>Broccoli</span><span>Add</span></button></li>
+      <li><button type="button" data-ingredient="beef" aria-label="Add Beef"><img src="beef.png" alt=""><span>Beef</span><span>Add</span></button></li>
+      <li><button type="button" data-ingredient="vanilla" aria-label="Add Vanilla"><img src="vanilla.png" alt=""><span>Vanilla</span><span>Add</span></button></li>
+      <li><button type="button" data-ingredient="ube" aria-label="Add Ube"><img src="ube.png" alt=""><span>Ube</span><span>Add</span></button></li>
     </ul>
     <p id="noIngredients" hidden>No matching ingredients.</p>
+    </div>
     <div id="selectedIngredients" aria-label="Selected ingredients"></div>
   </div>
   <p class="sr-only" id="selection" role="status">No ingredients selected.</p>
@@ -21,8 +29,8 @@
   <section id="prep" class="prep" aria-label="Ice cream prep" hidden>
     <div class="supplies">
       <div class="egg-tray" role="group" aria-label="Two eggs">
-        <button type="button" class="prep-item egg" data-prep-item="egg" aria-label="Add one egg">🥚</button>
-        <button type="button" class="prep-item egg" data-prep-item="egg" aria-label="Add one egg">🥚</button>
+        <button type="button" class="prep-item egg" data-prep-item="egg" aria-label="Add one egg"><img src="egg.png" alt=""></button>
+        <button type="button" class="prep-item egg" data-prep-item="egg" aria-label="Add one egg"><img src="egg.png" alt=""></button>
       </div>
       <button type="button" class="prep-item" data-prep-item="cream" aria-label="Cream"><span class="cream-cup" aria-hidden="true"></span></button>
     </div>
@@ -33,7 +41,14 @@
     <p class="prep-step" id="prepStep" role="status">Step 1</p>
     <button id="cancelPrep" class="cancel-prep" type="button">Cancel</button>
     <button type="button" class="prep-item bowl-handle" data-prep-item="bowl" aria-label="Mixing bowl. Activate to move it to the freezer."></button>
-    <div class="freezer" id="freezer"><img src="freezer.png" alt="Freezer"><output id="freezeClock" hidden></output></div>
+    <div class="freezer" id="freezer">
+      <button type="button" id="freezerDoor" class="prep-item freezer-door" data-prep-item="freezer" aria-label="Open freezer door" aria-pressed="false">
+        <img src="freezer.png" alt=""><img src="freezer-open.png" alt="" hidden>
+      </button>
+      <output id="freezeClock" hidden></output>
+    </div>
+    <canvas id="freezerPour" width="600" height="400" aria-hidden="true"></canvas>
+    <button type="button" class="prep-item cone" id="cone" data-prep-item="cone" aria-label="Ice cream cone"><img src="cone.png" alt=""><span class="cone-scoop" aria-hidden="true"></span></button>
     <button id="openManual" class="manual-button" type="button" aria-label="Open recipe manual"><img src="manual.png" alt=""></button>
     <dialog id="manual" aria-labelledby="manualTitle">
       <h2 id="manualTitle">Ice cream manual</h2>
@@ -43,8 +58,8 @@
         <li>Stir 10 times by sweeping the spoon from one side of the jar to the other.</li>
         <li>Add your ingredients of choice.</li>
         <li>Stir <span id="specialtyStirs"></span> times with the spoon.</li>
-        <li>Put the mixing bowl into the freezer. Then put the mixing bowl into the freeze again between 5 seconds and 0 seconds on the countdown.</li>
-        <li>Enjoy!</li>
+        <li>Click the freezer to open it, then drag the mixing bowl to it. Close the door to start the countdown. At 5 seconds or less, open the door and drag the freezer to the bowl.</li>
+        <li>Drag the cone onto the mixing bowl to fill it. Enjoy!</li>
       </ol>
       <form method="dialog"><button type="submit">Close</button></form>
     </dialog>

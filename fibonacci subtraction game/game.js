@@ -133,7 +133,7 @@ function render(justAdded = -1) {
       ? `<button type="button" class="borrow-button" data-column="${i}" ${canBorrow ? '' : 'disabled'}>${label}</button>`
       : '';
     html += `<div class="borrow-control" style="grid-row:1;grid-column:${gridColumn}">${button}</div>`;
-    html += cell(topDigits[i], 'digit', 2, gridColumn);
+    html += cell(topDigits[i], 'digit', 2, gridColumn, topDigits[i] >= 10 ? 'two-digit' : '');
     html += cell(problem.rows[1][i], 'digit', 3, gridColumn);
 
     html += cell('', 'line', lineRow, gridColumn);
