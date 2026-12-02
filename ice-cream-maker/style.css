@@ -127,8 +127,7 @@ button:focus-visible { outline: 3px solid #42273b; outline-offset: 3px; }
   user-select: none;
 }
 .prep-item img { pointer-events: none; }
-.prep-item.dragging { opacity: .25; }
-.prep-item[data-prep-item]:not(.spoon).dragging { opacity: 1; }
+.prep-item.spoon.dragging { opacity: 0; }
 .prep-item:is(.dragging, :disabled) .ingredient-bowl img,
 .prep-item.egg:is(.dragging, :disabled) { visibility: hidden; }
 .prep-item:is(.dragging, :disabled) .cream-cup { background-image: url("cream-jug-empty.png"); }
@@ -341,51 +340,13 @@ button:focus-visible { outline: 3px solid #42273b; outline-offset: 3px; }
 .manual-button img { width: 16cqw; height: 10.67cqw; }
 .freezer img { width: 18.33cqw; height: 17.67cqw; }
 .freezer-door { position: relative; appearance: none; background: transparent; border: 0; box-shadow: none; }
-.freezer-door.is-open { background: transparent; box-shadow: none; }
-.freezer-door .freezer-cabinet { position: relative; width: 22cqw; }
-.freezer-hinged-door {
-  position: absolute;
-  left: 61%;
-  top: 12%;
-  width: 46%;
-  height: 78%;
-  pointer-events: none;
-  transform-style: preserve-3d;
-  transform-origin: left center;
-  transform: perspective(360px) rotateY(-180deg);
-}
-.freezer-door.is-open .freezer-hinged-door { transform: perspective(360px) rotateY(0); }
-.freezer-hinged-door img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  backface-visibility: hidden;
-  transform-origin: left center;
-  transform: skewY(4.5deg);
-}
-.freezer-hinged-door .freezer-door-front {
-  border-radius: 15%;
-  transform-origin: center;
-  transform: rotateY(180deg) skewY(4.5deg);
-}
+.freezer-door { --freezer-blue: #529acb; }
+.freezer-cylinder { display: block; width: 18.33cqw; height: 17.67cqw; }
+.freezer-edge { fill: none; stroke: var(--freezer-blue); stroke-width: 1.35; }
+.freezer-glass { fill: var(--freezer-blue); fill-opacity: .2; }
 .freezer-compartment {
-  display: block;
-  position: absolute;
-  inset: 20% 41% 50% 25%;
-  border-radius: 12% 12% 5% 5%;
-  overflow: hidden;
-  pointer-events: none;
-}
-.freezer-compartment::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 14% 14% 5% 5%;
-  background: linear-gradient(#ffffff50, transparent 24%, #27173526), var(--freezer-color);
-  transform: skewY(var(--freezer-slosh, 0deg)) scaleY(var(--freezer-fill, 0));
-  transform-origin: bottom;
+  fill: var(--freezer-color, transparent);
+  visibility: hidden;
 }
 #freezeClock { pointer-events: none; }
 #freezerPour { position: absolute; inset: 0; pointer-events: none; }
