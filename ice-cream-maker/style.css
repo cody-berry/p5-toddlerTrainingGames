@@ -109,11 +109,25 @@ button:focus-visible { outline: 3px solid #42273b; outline-offset: 3px; }
   justify-content: center;
   width: calc(10.33cqw + (var(--portions) - 1) * 5.33cqw);
 }
-.flavors .flavor-piece[hidden] { display: none; }
-.flavors .prep-item.dragging .ingredient-bowl img:not([hidden]) { visibility: visible; }
-.flavors .prep-item.dragging .ingredient-bowl img:not([hidden]):not(:has(~ img:not([hidden]))) {
-  visibility: hidden;
+.prep-item.flavor-portion {
+  min-width: 0;
+  width: 5.33cqw;
+  height: 7cqw;
 }
+.flavor-piece {
+  position: relative;
+  display: block;
+  width: 5.33cqw;
+  height: 5.33cqw;
+}
+.flavor-piece img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.flavor-portion:is(.dragging, :disabled) .flavor-piece { visibility: hidden; }
+.flavor-portion:is(.dragging, :disabled) .flavor-piece img { visibility: hidden; }
 .prep-item {
   display: grid;
   place-items: center;
@@ -127,7 +141,7 @@ button:focus-visible { outline: 3px solid #42273b; outline-offset: 3px; }
   user-select: none;
 }
 .prep-item img { pointer-events: none; }
-.prep-item.spoon.dragging { opacity: 0; }
+.prep-item:is(.spoon, .prep-knife).dragging { opacity: 0; }
 .prep-item:is(.dragging, :disabled) .ingredient-bowl img,
 .prep-item.egg:is(.dragging, :disabled) { visibility: hidden; }
 .prep-item:is(.dragging, :disabled) .cream-cup { background-image: url("cream-jug-empty.png"); }
@@ -176,6 +190,13 @@ button:focus-visible { outline: 3px solid #42273b; outline-offset: 3px; }
   text-align: center;
   font-size: clamp(11px, 2.5cqw, 15px);
 }
+.prep-knife { position: absolute; left: 50%; top: 19%; min-width: 0; transform: translateX(-50%); padding: 1cqw; }
+.prep-knife.prep-ghost { transform: translate(-50%, -50%); }
+.prep-knife img {
+  display: block;
+  width: 10cqw;
+  height: auto;
+}
 .bowl-overlay {
   position: absolute;
   bottom: 63%;
@@ -190,7 +211,7 @@ button:focus-visible { outline: 3px solid #42273b; outline-offset: 3px; }
 }
 .cancel-prep {
   position: absolute;
-  bottom: 2%;
+  bottom: 4%;
   left: 50%;
   transform: translateX(-50%);
 }
@@ -308,7 +329,14 @@ button:focus-visible { outline: 3px solid #42273b; outline-offset: 3px; }
   transform: rotate(-22deg);
   clip-path: inset(0 0 12% 0 round 0 0 35% 26%);
 }
-.cone .cone-topping:only-child { left: 28%; top: 4%; }
+.cone .cone-topping:only-of-type { left: 28%; top: 4%; }
+.cone-sprinkle {
+  position: absolute;
+  width: 8%;
+  height: 3%;
+  border-radius: 999px;
+  box-shadow: 0 0 1px #42273b66;
+}
 .cone .cone-topping:nth-child(2) { left: auto; right: -2%; top: 18%; transform: rotate(21deg); }
 .cone .cone-topping:nth-child(3) { left: 31%; top: -16%; width: 38%; transform: rotate(-6deg); }
 .bowl-handle {

@@ -3,6 +3,8 @@ const paint = canvas.getContext('2d');
 const buttons = [...document.querySelectorAll('[data-ingredient]')];
 const selection = document.querySelector('#selection');
 const ingredients = [];
+const specialtyCount = 3;
+const specialtyStirTarget = 30;
 const ingredientSearch = document.querySelector('#ingredientSearch');
 const selectedIngredients = document.querySelector('#selectedIngredients');
 const ingredientImages = new Map(buttons.map(button => [
@@ -243,12 +245,23 @@ function animateFreezerPour(returning, complete, origin = { x: 0, y: 0 }) {
   frame(start);
 }
 
+const granularFlavors = new Set(['sugar', 'caramel']);
+const partialPortions = new WeakMap();
+
+function flavorInstructions() {
+  return ingredients.map(ingredient => granularFlavors.has(ingredient)
+    ? `shake the ${ingredient} over the mixing bowl`
+    : `put the knife on ${ingredient} and then put it in`)
+    .join(', ').replace(/, ([^,]*)$/, ', and $1')
+    .replace(/^./, letter => letter.toUpperCase()) + '.';
+}
+
 function recipeStep() {
   if (eggs < 2) return { item: 'egg', label: 'Step 1' };
   if (!creamAdded) return { item: 'cream', label: 'Step 2' };
   if (stirs < 10) return { item: 'spoon', label: 'Step 3', count: stirs, target: 10 };
   if (flavorsAdded.length < ingredients.length) return { item: 'flavor', label: 'Step 4' };
-  const target = 10 * ingredients.length;
+  const target = specialtyStirTarget;
   if (stirs - 10 < target) return { item: 'spoon', label: 'Step 5', count: stirs - 10, target };
   if (served) return { item: null, label: 'Enjoy!' };
   return frozen ? { item: 'cone', label: 'Step 7' } : { item: null, label: 'Step 6' };
@@ -277,7 +290,7 @@ function shakePrep() {
     }
 }
 
-function usePrepItem(source, drop) {
+function usePrepItem(source, drop, existingLayer) {
   const item = source.dataset.prepItem;
   if (pouring) return;
   if (item === 'bowl') {
@@ -288,6 +301,17 @@ function usePrepItem(source, drop) {
   if (item !== recipeStep().item) {
     shakePrep();
     return;
+  }
+  if (item === 'flavor' && !existingLayer) {
+    if (granularFlavors.has(source.dataset.flavor)) {
+      if (drop) returnIngredient(source, drop.ghost);
+      return;
+    }
+    if (source.dataset.cut !== 'true') {
+      if (drop) returnIngredient(source, drop.ghost);
+      shakePrep();
+      return;
+    }
   }
   if (item === 'egg') eggs++;
   else if (item === 'cream') creamAdded = true;
@@ -306,9 +330,9 @@ function usePrepItem(source, drop) {
     const surfaceAtImpact = jarSurfaceAt(impact ?? performance.now());
     const rect = canvas.getBoundingClientRect();
     const impactX = drop ? (drop.event.clientX - rect.left) * canvas.width / rect.width : jar.x;
-    jarLayers.push({ ingredient, impact, impactX, surfaceAtImpact });
+    if (!existingLayer) jarLayers.push({ ingredient, impact, impactX, surfaceAtImpact });
     if (item === 'flavor') {
-      updateFlavorBowl(source, Number(source.dataset.remaining) - 1);
+      source.disabled = true;
     } else {
       source.disabled = true;
     }
@@ -337,7 +361,18 @@ function serveCone() {
       image.classList.add('cone-topping');
       return image;
     });
-    cone.querySelector('.cone-scoop').replaceChildren(...toppings);
+    const sprinkleColors = flavorsAdded.flatMap(ingredient => particleStyles[ingredient] ?? []);
+    const sprinkles = [[24, 71], [36, 56], [45, 80], [56, 66], [68, 79], [76, 68], [51, 42]]
+      .map(([x, y], index) => {
+        const sprinkle = document.createElement('span');
+        sprinkle.className = 'cone-sprinkle';
+        sprinkle.style.left = `${x}%`;
+        sprinkle.style.top = `${y}%`;
+        sprinkle.style.backgroundColor = sprinkleColors[Math.floor(index * sprinkleColors.length / 7)]?.color ?? '#fff9ed';
+        sprinkle.style.rotate = `${-40 + (index * 53) % 85}deg`;
+        return sprinkle;
+      });
+    cone.querySelector('.cone-scoop').replaceChildren(...toppings, ...sprinkles);
     prep.querySelector('.bowl-handle').hidden = true;
     cone.style.setProperty('--scoop-fill', '1');
     updatePrep();
@@ -387,10 +422,13 @@ function layerProgress(impact, now) {
   return impact === null ? 1 : Math.max(0, Math.min(1, (now - impact) / riseDuration));
 }
 
+function layerAmount(layer, now) {
+  return layer.amount ?? (1 - (1 - layerProgress(layer.impact, now)) ** 3);
+}
+
 function jarSurfaceAt(now) {
   return jarLayers.reduce((level, layer) => {
-    const progress = layerProgress(layer.impact, now);
-    return level - layerProperties(layer).height * (1 - (1 - progress) ** 3);
+    return level - layerProperties(layer).height * layerAmount(layer, now);
   }, jar.bottom);
 }
 
@@ -429,12 +467,34 @@ function returnIngredient(source, ghost) {
 }
 
 function animateJar(now) {
+  if (drag?.grainPoint && now >= drag.grainVisibleUntil) drag.grainPoint = null;
   renderPrep(drag?.offsetX, drag?.offsetY, now);
   const moving = freezeStart === null && !served && jarLayers.some(layer =>
     layerParticles.get(layer)?.dots.length);
-  jarFrame = moving || jarLayers.some(({ impact }) => impact !== null && now < impact + riseDuration)
+  jarFrame = drag?.grainPoint || moving || jarLayers.some(({ impact }) => impact !== null && now < impact + riseDuration)
     ? requestAnimationFrame(animateJar)
     : 0;
+}
+
+function pourGrains(amount) {
+  const { source, ghost } = drag;
+  let layer = partialPortions.get(source);
+  if (!layer) {
+    layer = { ingredient: source.dataset.flavor, impact: null, amount: 0 };
+    partialPortions.set(source, layer);
+    jarLayers.push(layer);
+  }
+  layer.amount = Math.min(1, layer.amount + amount);
+  const scale = String(Math.sqrt(1 - layer.amount));
+  ghost.querySelector('.flavor-piece').style.scale = scale;
+  source.querySelector('.flavor-piece').style.scale = scale;
+  if (layer.amount === 1) {
+    partialPortions.delete(source);
+    drag.grainPoint = null;
+    drag.grainDone = true;
+    ghost.hidden = true;
+    usePrepItem(source, undefined, layer);
+  }
 }
 
 function particlesFor(layer) {
@@ -474,9 +534,10 @@ function drawLayerParticles(layer, now, top, bottom, profile) {
   const particles = particlesFor(layer);
   const dt = particles.now === null ? 0 : Math.max(0, Math.min(.04, (now - particles.now) / 1000));
   particles.now = now;
-  const damping = Math.exp(-2.8 * dt);
+  const damping = Math.exp(-1.2 * dt);
   const positions = [];
-  for (const dot of particles.dots) {
+  const visibleCount = Math.floor(particles.dots.length * (layer.amount ?? 1));
+  for (const dot of particles.dots.slice(0, visibleCount)) {
     for (const [axis, velocity] of [['x', 'vx'], ['y', 'vy']]) {
       dot[axis] += dot[velocity] * dt;
       if (dot[axis] < .035 || dot[axis] > .965) {
@@ -592,10 +653,6 @@ prep.addEventListener('pointerdown', event => {
     return;
   }
   const ghost = source.cloneNode(true);
-  ghost.querySelectorAll('.flavor-piece').forEach((piece, index) => {
-    if (index > 0) piece.remove();
-  });
-  ghost.querySelector('.ingredient-bowl')?.classList.remove('ingredient-bowl');
   ghost.querySelector('.cream-cup')?.classList.replace('cream-cup', 'cream-drop');
   ghost.classList.add('prep-ghost');
   ghost.setAttribute('aria-hidden', 'true');
@@ -604,6 +661,7 @@ prep.addEventListener('pointerdown', event => {
   source.setPointerCapture(event.pointerId);
   source.classList.add('dragging');
   drag = { source, ghost, id: event.pointerId, stirSide: 0, stirred: false };
+  drag.grainSample = { x: event.clientX, y: event.clientY, time: event.timeStamp };
   drag.lastJiggleX = event.clientX;
   drag.lastJiggleY = event.clientY;
   positionGhost(ghost, event);
@@ -629,6 +687,22 @@ prep.addEventListener('pointermove', event => {
     return;
   }
   positionGhost(drag.ghost, event);
+  const ingredient = drag.source.dataset.flavor;
+  if (granularFlavors.has(ingredient) && !drag.grainDone && recipeStep().item === 'flavor') {
+    const { x, y } = bowlPoint(event);
+    const previous = drag.grainSample;
+    drag.grainSample = { x: event.clientX, y: event.clientY, time: event.timeStamp };
+    const elapsed = Math.max(8, event.timeStamp - previous.time);
+    const distance = Math.hypot(event.clientX - previous.x, event.clientY - previous.y)
+      * canvas.width / canvas.getBoundingClientRect().width;
+    const excessDistance = distance - .65 * elapsed;
+    if (Math.abs(x) <= 1 && y >= -2.5 && y <= .5 && excessDistance > 0) {
+      drag.grainPoint = { x: jar.x + x * jar.radius, y: jar.top + y * bowlArea.radiusY };
+      drag.grainVisibleUntil = performance.now() + 110;
+      pourGrains(Math.min(excessDistance, 40) / 500);
+      if (!jarFrame) jarFrame = requestAnimationFrame(animateJar);
+    }
+  }
   if (drag.source.dataset.prepItem === 'cream') jiggleCream(event);
   if (drag.source.dataset.prepItem !== 'spoon') return;
 
@@ -651,7 +725,7 @@ prep.addEventListener('pointermove', event => {
 
 function finishDrag(event) {
   if (!drag || event.pointerId !== drag.id) return;
-  const { source, ghost, stirred, startX, startY } = drag;
+  const { source, ghost, stirred, startX, startY, grainDone } = drag;
   drag = null;
   if (source === freezerDoor) {
     freezerDoor.style.transform = '';
@@ -686,6 +760,22 @@ function finishDrag(event) {
   }
   const { x, y } = bowlPoint(event);
   const item = source.dataset.prepItem;
+  if (grainDone) {
+    source.classList.remove('dragging');
+    ghost.remove();
+    return;
+  }
+  if (item === 'knife' && event.type === 'pointerup' && recipeStep().item === 'flavor') {
+    for (const bowl of prep.querySelectorAll('[data-prep-item="flavor"]:not(:disabled)')) {
+      const rect = bowl.getBoundingClientRect();
+      if (!granularFlavors.has(bowl.dataset.flavor) && event.clientX >= rect.left && event.clientX <= rect.right
+          && event.clientY >= rect.top && event.clientY <= rect.bottom) {
+        bowl.dataset.cut = 'true';
+        bowl.querySelector('.flavor-piece img').src = `${bowl.dataset.flavor}-cut.png`;
+        break;
+      }
+    }
+  }
   const overJar = event.type === 'pointerup' && Math.hypot(x, y) <= 1;
   if (overJar && item !== 'spoon' && item === recipeStep().item) {
     source.classList.remove('dragging');
@@ -736,7 +826,7 @@ function render() {
   paint.fillStyle = '#edb0aa';
   paint.fillRect(0, 268, 600, 132);
   label('Ice Cream Maker', 62, 'bold 42px Georgia, serif', '#42273b');
-  label('Choose 1 to 3 ingredients', 100, '20px system-ui', '#634655');
+  label('Choose 3 specialty ingredients', 100, '20px system-ui', '#634655');
 
   paint.fillStyle = '#357e83';
   paint.beginPath();
@@ -773,8 +863,8 @@ function updateSelection() {
     });
     selectedIngredients.append(remove);
   });
-  buttons.forEach(button => { button.disabled = ingredients.length === 3; });
-  confirmButton.disabled = ingredients.length === 0;
+  buttons.forEach(button => { button.disabled = ingredients.length >= specialtyCount; });
+  confirmButton.disabled = ingredients.length !== specialtyCount;
   selection.textContent = ingredients.length
     ? `Selected: ${ingredients.join(', ')}.`
     : 'No ingredients selected.';
@@ -798,21 +888,12 @@ buttons.forEach(button => {
   });
 
   button.addEventListener('click', () => {
-    if (ingredients.length >= 3) return;
+    if (ingredients.length >= specialtyCount) return;
     ingredients.push(button.dataset.ingredient);
     updateSelection();
     if (button.disabled && document.activeElement === button) confirmButton.focus();
   });
 });
-
-function updateFlavorBowl(bowl, remaining) {
-  bowl.dataset.remaining = String(remaining);
-  bowl.disabled = remaining === 0;
-  bowl.setAttribute('aria-label', `${bowl.dataset.flavor}, ${remaining} portions remaining`);
-  bowl.querySelectorAll('.flavor-piece').forEach((piece, index) => {
-    piece.hidden = index >= remaining;
-  });
-}
 
 function prepareLocalTestStep() {
   if (window.location.host !== 'localhost:63342') return;
@@ -837,10 +918,10 @@ function prepareLocalTestStep() {
       flavorsAdded.push(ingredient);
       jarLayers.push({ ingredient, impact: null });
     }
-    prep.querySelectorAll('[data-prep-item="flavor"]').forEach(bowl => updateFlavorBowl(bowl, 0));
+    prep.querySelectorAll('[data-prep-item="flavor"]').forEach(portion => { portion.disabled = true; });
   }
   if (step > 5) {
-    stirs += 10 * ingredients.length;
+    stirs += specialtyStirTarget;
     mergeStirredLayers();
   }
   frozen = step > 6;
@@ -850,31 +931,32 @@ function prepareLocalTestStep() {
 }
 
 confirmButton.addEventListener('click', () => {
-  if (ingredients.length === 0) return;
-  document.querySelector('#specialtyStirs').textContent = String(10 * ingredients.length);
+  if (ingredients.length !== specialtyCount) return;
   document.querySelector('.ingredients').hidden = true;
   confirmButton.hidden = true;
   prep.hidden = false;
+  document.querySelector('#manualFlavors').textContent = flavorInstructions();
 
   const flavors = document.querySelector('#flavors');
   for (const ingredient of new Set(ingredients)) {
-    const bowl = document.createElement('button');
-    bowl.type = 'button';
-    bowl.className = 'prep-item';
-    bowl.dataset.prepItem = 'flavor';
-    bowl.dataset.flavor = ingredient;
     const contents = document.createElement('span');
     contents.className = 'ingredient-bowl';
     const portions = ingredients.filter(choice => choice === ingredient).length;
     contents.style.setProperty('--portions', portions);
     for (let index = 0; index < portions; index++) {
-      const piece = ingredientImages.get(ingredient).cloneNode();
+      const portion = document.createElement('button');
+      portion.type = 'button';
+      portion.className = 'prep-item flavor-portion';
+      portion.dataset.prepItem = 'flavor';
+      portion.dataset.flavor = ingredient;
+      portion.setAttribute('aria-label', `${ingredient} ${index + 1} of ${portions}`);
+      const piece = document.createElement('span');
       piece.classList.add('flavor-piece');
-      contents.append(piece);
+      piece.append(ingredientImages.get(ingredient).cloneNode());
+      portion.append(piece);
+      contents.append(portion);
     }
-    bowl.append(contents);
-    updateFlavorBowl(bowl, portions);
-    flavors.append(bowl);
+    flavors.append(contents);
   }
 
   prepareLocalTestStep();
@@ -897,6 +979,16 @@ function renderPrep(offsetX = 0, offsetY = 0, now = performance.now(), fill = fr
   paint.translate(-jar.x, -jar.top);
   drawJar(now, fill, tilt);
   paint.restore();
+  if (drag?.grainPoint) {
+    const { x, y } = drag.grainPoint;
+    const surface = jarSurfaceAt(now);
+    const { color } = layersByIngredient[drag.source.dataset.flavor];
+    for (let index = 0; index < 9; index++) {
+      const progress = (now / 420 + index / 9) % 1;
+      ellipse(x + Math.sin(index * 7) * 6 * progress, y + (surface - y) * progress ** 2,
+        1.2, 1.2, color);
+    }
+  }
   if (!jarFrame && !pouring && fill > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
       && jarLayers.some(layer => layerParticles.get(layer)?.dots.length)) {
     jarFrame = requestAnimationFrame(animateJar);
@@ -908,7 +1000,7 @@ function mixColor(from, to, amount) {
 }
 
 function specialtyMixProgress() {
-  return ingredients.length ? Math.min(1, Math.max(0, stirs - 10) / (10 * ingredients.length)) : 0;
+  return Math.min(1, Math.max(0, stirs - 10) / specialtyStirTarget);
 }
 
 function layerProperties(layer) {
@@ -1099,10 +1191,11 @@ function drawJar(now, fill, tilt) {
     const color = colors[index];
     if (impact !== null && now < impact) break;
     const progress = layerProgress(impact, now);
-    const surface = level - height * fill * (1 - (1 - progress) ** 3);
+    const amount = layerAmount(layer, now);
+    const surface = level - height * fill * amount;
     if (progress < 1) splashes.push({ surface: surfaceAtImpact, impactX, color, progress, opacity: mixedOpacity });
     if (surface === level) continue;
-    unscaledLevel -= height * (1 - (1 - progress) ** 3);
+    unscaledLevel -= height * amount;
     const surfaceY = tilt === 0 ? surface - top
       : levelForArea(rotatedProfile, fill * areaBelow(jarProfile, unscaledLevel - top), minY, maxY);
     paint.globalAlpha = mixedOpacity;

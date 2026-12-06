@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="style.css">
 <main aria-label="Ice Cream Maker">
   <canvas id="kitchen" width="600" height="400" aria-hidden="true"></canvas>
-  <div class="ingredients" role="group" aria-label="Choose up to three ingredients">
+  <div class="ingredients" role="group" aria-label="Choose three specialty ingredients">
     <div class="ingredient-search">
     <input id="ingredientSearch" type="search" aria-label="Search ingredients" placeholder="Search ingredients">
     <ul id="ingredientResults" tabindex="-1">
@@ -39,6 +39,7 @@
     <div class="bowl-overlay" id="bowlContents"></div>
     <div class="stir-counter" id="stirCounter" hidden></div>
     <p class="prep-step" id="prepStep" role="status">Step 1</p>
+    <button type="button" class="prep-item prep-knife" data-prep-item="knife" aria-label="Knife"><img src="knife.png" alt=""></button>
     <button id="cancelPrep" class="cancel-prep" type="button">Cancel</button>
     <button type="button" class="prep-item bowl-handle" data-prep-item="bowl" aria-label="Mixing bowl. Activate to freeze or serve."></button>
     <div class="freezer" id="freezer">
@@ -74,8 +75,8 @@
         <li>Put 2 eggs into the mixing bowl.</li>
         <li>Put a cream into the mixing bowl.</li>
         <li>Stir 10 times by sweeping the spoon from one side of the jar to the other.</li>
-        <li>Add your ingredients of choice.</li>
-        <li>Stir <span id="specialtyStirs"></span> times with the spoon.</li>
+        <li id="manualFlavors">Add your ingredients of choice.</li>
+        <li>Stir 30 times with the spoon.</li>
         <li>Drag the mixing bowl to the freezer. When the countdown reaches 5 seconds or less, drag the freezer back to the bowl.</li>
         <li>Drag the mixing bowl onto the cone to fill it. Enjoy!</li>
       </ol>
