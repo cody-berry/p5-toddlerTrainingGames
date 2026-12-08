@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="style.css">
 <main aria-label="Ice Cream Maker">
   <canvas id="kitchen" width="600" height="400" aria-hidden="true"></canvas>
-  <div class="ingredients" role="group" aria-label="Choose up to three ingredients">
+  <div class="ingredients" role="group" aria-label="Choose three specialty ingredients">
     <div class="ingredient-search">
     <input id="ingredientSearch" type="search" aria-label="Search ingredients" placeholder="Search ingredients">
     <ul id="ingredientResults" tabindex="-1">
@@ -39,16 +39,30 @@
     <div class="bowl-overlay" id="bowlContents"></div>
     <div class="stir-counter" id="stirCounter" hidden></div>
     <p class="prep-step" id="prepStep" role="status">Step 1</p>
+    <button type="button" class="prep-item prep-knife" data-prep-item="knife" aria-label="Knife"><img src="knife.png" alt=""></button>
     <button id="cancelPrep" class="cancel-prep" type="button">Cancel</button>
     <button type="button" class="prep-item bowl-handle" data-prep-item="bowl" aria-label="Mixing bowl. Activate to freeze or serve."></button>
     <div class="freezer" id="freezer">
-      <button type="button" id="freezerDoor" class="prep-item freezer-door" data-prep-item="freezer" aria-label="Open freezer door" aria-pressed="false">
-        <img class="freezer-cabinet" src="freezer-cabinet-v2.png" alt="">
-        <span class="freezer-compartment" aria-hidden="true"></span>
-        <span class="freezer-hinged-door" aria-hidden="true">
-          <img src="freezer-door-inside-v2.png" alt="">
-          <img class="freezer-door-front" src="freezer-door-outside-v2.png" alt="">
-        </span>
+      <button type="button" id="freezerDoor" class="prep-item freezer-door" data-prep-item="freezer" aria-label="Freezer">
+        <svg class="freezer-cylinder" viewBox="0 0 110 106" aria-hidden="true">
+          <defs>
+            <clipPath id="freezerCavity">
+              <path d="M 15 20 A 40 10 0 0 1 95 20 V 92 A 40 10 0 0 1 15 92 Z"/>
+            </clipPath>
+          </defs>
+          <path class="freezer-edge" d="M 15 20 A 40 10 0 0 1 95 20 M 15 92 A 40 10 0 0 1 95 92"/>
+          <path class="freezer-glass" d="M 15 20 A 40 10 0 0 1 95 20 V 92 A 40 10 0 0 1 15 92 Z"/>
+          <g clip-path="url(#freezerCavity)">
+            <g class="freezer-compartment">
+              <rect x="-150" width="410" height="220"/>
+              <ellipse ry="10"/>
+              <ellipse ry="10" fill="white" fill-opacity=".15"/>
+            </g>
+          </g>
+          <path class="freezer-edge" d="M 15 20 V 92 M 95 20 V 92"/>
+          <path class="freezer-glass" d="M 15 20 A 40 10 0 0 0 95 20 V 92 A 40 10 0 0 1 15 92 Z"/>
+          <path class="freezer-edge" d="M 15 20 A 40 10 0 0 0 95 20 M 15 92 A 40 10 0 0 0 95 92"/>
+        </svg>
       </button>
       <output id="freezeClock" hidden></output>
     </div>
@@ -61,9 +75,9 @@
         <li>Put 2 eggs into the mixing bowl.</li>
         <li>Put a cream into the mixing bowl.</li>
         <li>Stir 10 times by sweeping the spoon from one side of the jar to the other.</li>
-        <li>Add your ingredients of choice.</li>
-        <li>Stir <span id="specialtyStirs"></span> times with the spoon.</li>
-        <li>Click the freezer to open it, then drag the mixing bowl to it. Close the door to start the countdown. At 5 seconds or less, open the door and drag the freezer to the bowl.</li>
+        <li id="manualFlavors">Add your ingredients of choice.</li>
+        <li>Stir 30 times with the spoon.</li>
+        <li>Drag the mixing bowl to the freezer. When the countdown reaches 5 seconds or less, drag the freezer back to the bowl.</li>
         <li>Drag the mixing bowl onto the cone to fill it. Enjoy!</li>
       </ol>
       <form method="dialog"><button type="submit">Close</button></form>
